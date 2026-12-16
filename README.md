@@ -59,16 +59,19 @@
 
 4. **添加手机桌面弹窗快捷方式（Termux:Widget）**：
 
+   > 注意：需放在 `~/.shortcuts/`（**不要**放在 `~/.shortcuts/tasks/` 后台目录，否则 Android 会拦截后台拉起 `termux-dialog` 弹窗）。
+
    ```bash
-   mkdir -p ~/.shortcuts/tasks
-   cat <<'EOF' > ~/.shortcuts/tasks/更新库街区Token.sh
+   mkdir -p ~/.shortcuts
+   cat <<'EOF' > ~/.shortcuts/update_token.sh
    #!/data/data/com.termux/files/usr/bin/bash
-   "$HOME/kurobbs_auto_checkin/kuro_login.sh" --dialog --update-secret --trigger-checkin
+   "$HOME/kuro_login.sh" --dialog --update-secret --trigger-checkin
    EOF
-   chmod +x ~/.shortcuts/tasks/更新库街区Token.sh
+   chmod +x ~/.shortcuts/update_token.sh
    ```
 
-   在手机桌面添加 `Termux:Widget` 小组件并选择 `更新库街区Token.sh`。以后 Token 过期时：
+   （若你是整仓克隆在 `~/kurobbs_auto_checkin`，把上面的路径改为 `"$HOME/kurobbs_auto_checkin/kuro_login.sh"`。）
+   在手机桌面添加 `Termux:Widget` 小组件并选择 `update_token.sh`。以后 Token 过期时：
    - 浏览器点「获取验证码」（不点登录）→ 点桌面图标 → 原生弹窗输入 6 位验证码 → 弹窗提示更新并补签完成。
 
 5. **可选：配合 Tasker + Termux:Tasker 半自动更新**：
