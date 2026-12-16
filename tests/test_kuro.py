@@ -296,6 +296,9 @@ data = json.load(sys.stdin)
 if expr == ".code // empty":
     v = data.get("code")
     if v is not None: print(v)
+elif expr == ".error // empty":
+    v = data.get("error")
+    if v: print(v)
 elif expr == ".text // empty":
     v = data.get("text")
     if v is not None: print(v)
@@ -491,7 +494,9 @@ with open({str(log_file)!r}, "a", encoding="utf-8") as fh:
             bin_dir = tmp / "bin"
             bin_dir.mkdir()
             log_file = tmp / "calls.jsonl"
-            self._create_shims(bin_dir, log_file, {"code": 0, "text": "654321"})
+            self._create_shims(
+                bin_dir, log_file, {"code": -1, "text": "654321", "error": ""}
+            )
 
             cfg_file = tmp / ".kuro_login.env"
             cfg_file.write_text(
@@ -513,7 +518,7 @@ with open({str(log_file)!r}, "a", encoding="utf-8") as fh:
             self.assertTrue(any(e["cmd"] == "termux-dialog" for e in events))
             self.assertTrue(any(e["cmd"] == "termux-toast" for e in events))
 
-            # User cancels dialog (code: -2) -> exits 0 without calling curl or gh
+            # User cancels dialog (code: -2) -> prints 已取消 and exits 0 without calling curl or gh
             cancel_log = tmp / "cancel.jsonl"
             cancel_bin = tmp / "cancel_bin"
             cancel_bin.mkdir()
@@ -523,6 +528,7 @@ with open({str(log_file)!r}, "a", encoding="utf-8") as fh:
                 cancel_bin,
             )
             self.assertEqual(res_cancel.returncode, 0, res_cancel.stderr)
+            self.assertIn("已取消", res_cancel.stdout)
             cancel_events = [
                 json.loads(line)
                 for line in cancel_log.read_text(encoding="utf-8").splitlines()
@@ -530,6 +536,18 @@ with open({str(log_file)!r}, "a", encoding="utf-8") as fh:
             self.assertFalse(
                 any(e["cmd"] in {"curl", "gh"} for e in cancel_events)
             )
+
+            # termux-dialog returns explicit error -> exits non-zero with message
+            err_log = tmp / "err.jsonl"
+            err_bin = tmp / "err_bin"
+            err_bin.mkdir()
+            self._create_shims(err_bin, err_log, {"error": "permission denied"})
+            res_err = self._run_sh(
+                ["--env-file", str(cfg_file), "--dialog", "--update-secret"],
+                err_bin,
+            )
+            self.assertNotEqual(res_err.returncode, 0)
+            self.assertIn("permission denied", res_err.stderr)
 
 
 if __name__ == "__main__":

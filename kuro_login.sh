@@ -244,7 +244,7 @@ prompt_dialog_text() {
   local title="$1"
   local hint="$2"
   local numeric="${3:-0}"
-  local raw rc text
+  local raw dialog_err rc text
   local -a args=(text -t "$title" -i "$hint")
   if [[ "$numeric" -eq 1 ]]; then
     args+=(-n)
@@ -252,8 +252,17 @@ prompt_dialog_text() {
   if ! raw="$(termux-dialog "${args[@]}" < /dev/null)"; then
     fail "调用 termux-dialog 失败，请确认已安装 Termux:API 应用与 termux-api 包。"
   fi
+  dialog_err="$(printf '%s' "$raw" | jq -r '.error // empty' 2>/dev/null || true)"
+  if [[ -n "$dialog_err" ]]; then
+    fail "termux-dialog 返回错误: ${dialog_err}"
+  fi
   rc="$(printf '%s' "$raw" | jq -r '.code // empty' 2>/dev/null || true)"
-  if [[ "$rc" != "0" ]]; then
+  if [[ -z "$rc" ]]; then
+    fail "termux-dialog 未返回有效结果，请检查是否已给 Termux:API 授予「显示在其他应用上层 / 后台弹出界面」权限。"
+  fi
+  # termux-dialog text returns code=-1 on OK (DialogInterface.BUTTON_POSITIVE) and 0 on some widgets.
+  if [[ "$rc" != "-1" && "$rc" != "0" ]]; then
+    echo "已取消。"
     notify_toast "已取消"
     exit 0
   fi
