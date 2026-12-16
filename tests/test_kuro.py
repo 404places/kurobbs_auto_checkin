@@ -549,6 +549,51 @@ with open({str(log_file)!r}, "a", encoding="utf-8") as fh:
             self.assertNotEqual(res_err.returncode, 0)
             self.assertIn("permission denied", res_err.stderr)
 
+    def test_auto_generated_devcode_and_distinct_id_are_non_empty(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            bin_dir = tmp / "bin"
+            bin_dir.mkdir()
+            log_file = tmp / "calls.jsonl"
+            self._create_shims(bin_dir, log_file, {"code": -1, "text": "123456"})
+
+            res = self._run_sh(
+                [
+                    "--env-file",
+                    str(tmp / "missing.env"),
+                    "--mobile",
+                    "13800138000",
+                    "--code",
+                    "123456",
+                    "--repo",
+                    "alice/repo",
+                    "--update-secret",
+                ],
+                bin_dir,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            events = [
+                json.loads(line)
+                for line in log_file.read_text(encoding="utf-8").splitlines()
+            ]
+            curl_ev = next(
+                e for e in events if e["cmd"] == "curl" and e["url"].endswith("/sdkLogin")
+            )
+            devcode_headers = [
+                a for a in curl_ev["argv"] if a.startswith("devcode:")
+            ]
+            self.assertEqual(len(devcode_headers), 1)
+            self.assertRegex(
+                devcode_headers[0], r"^devcode: [A-Za-z0-9]{16,64}$"
+            )
+
+            gh_devcode = next(
+                e
+                for e in events
+                if e["cmd"] == "gh" and e["argv"][:3] == ["secret", "set", "KURO_DEVCODE"]
+            )
+            self.assertRegex(gh_devcode["stdin"], r"^[A-Za-z0-9]{16,64}$")
+
 
 if __name__ == "__main__":
     unittest.main()

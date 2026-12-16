@@ -101,15 +101,19 @@ mask_secret() {
 }
 
 generate_hex_id() {
+  local raw=""
   if [[ -r /proc/sys/kernel/random/uuid ]]; then
-    tr -d '-\n' < /proc/sys/kernel/random/uuid
-    return 0
+    IFS= read -r raw < /proc/sys/kernel/random/uuid || true
+    raw="${raw//-/}"
+    raw="${raw//$'\r'/}"
   fi
-  if [[ -r /dev/urandom ]] && command -v od >/dev/null 2>&1; then
-    od -An -tx1 -N16 /dev/urandom | tr -d ' \n'
-    return 0
+  if [[ -z "$raw" && -r /dev/urandom ]] && command -v od >/dev/null 2>&1; then
+    raw="$(od -An -tx1 -N16 /dev/urandom | tr -d ' \t\r\n')"
   fi
-  fail "无法生成随机设备标识（缺少 /proc/sys/kernel/random/uuid 与 /dev/urandom）。"
+  if [[ ! "$raw" =~ ^[A-Za-z0-9]{16,64}$ ]]; then
+    fail "无法生成有效的随机设备标识。"
+  fi
+  printf '%s' "$raw"
 }
 
 validate_mobile() {
@@ -332,6 +336,7 @@ sdk_login() {
   local devcode="$3"
   local distinct_id="$4"
   local source="$5"
+  [[ -n "$devcode" ]] || fail "devcode 不能为空。"
   local url="$SDK_LOGIN_URL"
   if [[ "$source" == "h5" ]]; then
     url="$H5_LOGIN_URL"
