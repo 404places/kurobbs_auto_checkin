@@ -127,6 +127,8 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+.kuro_login.env
+.kuro_login.env.*
 
 # Spyder project settings
 .spyderproject

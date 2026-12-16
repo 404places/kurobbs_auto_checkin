@@ -33,6 +33,11 @@ jobs:
         continue-on-error: true
         env:
           TOKEN: ${{ secrets.TOKEN }}
+          KURO_DEVCODE: ${{ secrets.KURO_DEVCODE }}
+          KURO_DISTINCT_ID: ${{ secrets.KURO_DISTINCT_ID }}
+          KURO_SOURCE: ${{ secrets.KURO_SOURCE }}
+          KURO_EXPIRE_WARN_DAYS: ${{ secrets.KURO_EXPIRE_WARN_DAYS }}
+          KURO_MAX_AGE_WARN_DAYS: ${{ secrets.KURO_MAX_AGE_WARN_DAYS }}
           DEBUG: ${{ secrets.DEBUG }}
           
           # Telegram
